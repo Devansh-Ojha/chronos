@@ -3,10 +3,8 @@ Chronos is a distributed system that enables RAG (Retrieval Augmented Generation
 
 The Problem: LLMs cannot "watch" live video. Existing solutions either process video offline (high latency) or only process text transcripts (losing visual context). The Solution: A decoupled microservices architecture that ingests, slices, embeds, and indexes video streams with sub-5-second latency.
 
-🏗 Architecture
+# Architecture
 The system follows a strict separation of concerns: Go for high-throughput ingestion/orchestration and Python for tensor-heavy inference.
-
-Code snippet
 
 graph TD
     subgraph "Ingestion Layer (Go)"
@@ -32,7 +30,7 @@ graph TD
         API -->|Context + Prompt| LLM[Gemini / GPT-4]
         LLM -->|Answer| User
     end
-🚀 Key Technical Features
+# Key Technical Features
 1. Decoupled Event-Driven Pipeline
 Instead of a monolithic script, Chronos uses Kafka to decouple video ingestion from processing.
 
@@ -55,4 +53,5 @@ The stream-slicer service uses C-bindings to FFmpeg to perform zero-copy segment
 Latency: Slicing overhead is <100ms per 5-second chunk.
 
 Synchronization: Uses strict timestamp alignment to ensure the audio vector aligns perfectly with the visual vector in the database.
+
 
