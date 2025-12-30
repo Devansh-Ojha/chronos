@@ -1,4 +1,4 @@
-Chronos: Real-Time Multimodal Video Intelligence Platform
+## Chronos: Real-Time Multimodal Video Intelligence Platform
 Chronos is a distributed system that enables RAG (Retrieval Augmented Generation) over live video streams. Unlike standard text-based RAG, Chronos performs real-time multimodal fusion, aligning audio transcription (Whisper) with visual context (SigLIP) to allow users to query video streams semantically while they are airing.
 
 The Problem: LLMs cannot "watch" live video. Existing solutions either process video offline (high latency) or only process text transcripts (losing visual context). The Solution: A decoupled microservices architecture that ingests, slices, embeds, and indexes video streams with sub-5-second latency.
@@ -55,3 +55,4 @@ The stream-slicer service uses C-bindings to FFmpeg to perform zero-copy segment
 Latency: Slicing overhead is <100ms per 5-second chunk.
 
 Synchronization: Uses strict timestamp alignment to ensure the audio vector aligns perfectly with the visual vector in the database.
+
