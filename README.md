@@ -1,57 +1,20 @@
-## Chronos: Real-Time Multimodal Video Intelligence Platform
-Chronos is a distributed system that enables RAG (Retrieval Augmented Generation) over live video streams. Unlike standard text-based RAG, Chronos performs real-time multimodal fusion, aligning audio transcription (Whisper) with visual context (SigLIP) to allow users to query video streams semantically while they are airing.
+# Chronos: Real-time Video Analytics Pipeline
 
-The Problem: LLMs cannot "watch" live video. Existing solutions either process video offline (high latency) or only process text transcripts (losing visual context). The Solution: A decoupled microservices architecture that ingests, slices, embeds, and indexes video streams with sub-5-second latency.
+Chronos is an event-driven video ingestion and analytics engine. It slices live video streams, processes them with Computer Vision (YOLO) in real-time, stores semantic embeddings in a Vector Database (Qdrant), and allows for natural language search (e.g., "Find me a clip of a bird").
 
-# Architecture
-The system follows a strict separation of concerns: Go for high-throughput ingestion/orchestration and Python for tensor-heavy inference.
+## Architecture
 
-graph TD
-    subgraph "Ingestion Layer (Go)"
-        LiveStream[RTMP/HLS Stream] -->|FFmpeg| Slicer[Stream Slicer Service]
-        Slicer -->|Raw .mp4 Chunks| MinIO[Object Storage]
-        Slicer -->|Metadata Event| Kafka{Kafka / Redpanda}
-    end
+**Ingestion (Go) -> Streaming (Kafka) -> Inference (Python/YOLO) -> Storage (Qdrant)**
 
-    subgraph "Inference Layer (Python)"
-        Kafka -->|Consumer Group| Worker[ML Inference Worker]
-        Worker -->|Audio Track| Whisper[Whisper-v3-Turbo]
-        Worker -->|Visual Track| SigLIP[SigLIP Encoder]
-        Whisper & SigLIP -->|Late Fusion| Fusion[Embedding Fusion Logic]
-    end
+1.  **Stream Slicer (Go):** Downloads video streams, segments them into 5-second chunks, and publishes metadata to Kafka.
+2.  **Message Broker (Redpanda/Kafka):** Decouples ingestion from processing to handle high-throughput backpressure.
+3.  **ML Worker (Python):** Consumes messages, runs YOLOv8 object detection, and generates text descriptions (e.g., "A video containing: person, car").
+4.  **Vector Store (Qdrant):** Stores the semantic embeddings of the descriptions.
+5.  **Search API:** Allows querying the video library using natural language.
 
-    subgraph "Storage & Retrieval"
-        Fusion -->|Vector + Metadata| Qdrant[(Qdrant Vector DB)]
-    end
+## Tech Stack
 
-    subgraph "Serving (Go)"
-        User[Client] -->|Query| API[API Gateway]
-        API -->|Hybrid Search| Qdrant
-        API -->|Context + Prompt| LLM[Gemini / GPT-4]
-        LLM -->|Answer| User
-    end
-# Key Technical Features
-1. Decoupled Event-Driven Pipeline
-Instead of a monolithic script, Chronos uses Kafka to decouple video ingestion from processing.
-
-Backpressure Handling: If the ML inference lags (heavy GPU load), the ingestion layer continues to slice video without blocking.
-
-Scalability: We can spin up multiple Python ML workers to consume from the Kafka topic in parallel (consumer_groups).
-
-2. Multimodal "Late Fusion" Strategy
-We don't just store text. We implement a custom fusion technique inspired by recent research (e.g., StrumStart):
-
-Audio Stream: Processed via Whisper-v3-Turbo for transcription and audio feature extraction.
-
-Visual Stream: Processed via SigLIP (Sigmoid Loss for Language Image Pre-Training) to embed frames.
-
-Fusion: Vectors are normalized and weighted dynamically based on confidence scores before being stored in Qdrant.
-
-3. High-Performance Slicing (Go)
-The stream-slicer service uses C-bindings to FFmpeg to perform zero-copy segmentation.
-
-Latency: Slicing overhead is <100ms per 5-second chunk.
-
-Synchronization: Uses strict timestamp alignment to ensure the audio vector aligns perfectly with the visual vector in the database.
-
-
+* **Language:** Go (Ingestion), Python 3.13 (ML/Inference)
+* **AI Models:** Ultralytics YOLOv8 (Vision), SentenceTransformers (Embeddings)
+* **Infrastructure:** Docker, Redpanda (Kafka compatible), Qdrant (Vector DB)
+* **Libraries:** confluent-kafka, requests (Direct API implementation)
